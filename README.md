@@ -20,10 +20,13 @@ experiments/
 
 ## Data
 
-This repository does **not** include patient IMU data (ethics / data-use restrictions).
-Obtain the dataset through the original publication and local ethics approval, then place
-files locally at `datasets/Public_FoG_dataset/` (`IMU/`, `PDFEinfo.csv`) as expected by
-the feature-extraction scripts, or edit the `dataset_dir` paths in those scripts.
+This repository does **not** include the dataset files. The dataset [*A public dataset of video, acceleration, angular velocity, and clinical scales in individuals with Parkinson's disease during the turning-in-place task*](https://doi.org/10.6084/m9.figshare.14984667) is available on figshare.
+
+**Citation:**
+
+> Boari, Daniel (2021). A public dataset of video, acceleration, angular velocity, and clinical scales in individuals with Parkinson's disease during the turning-in-place task. figshare. Dataset. https://doi.org/10.6084/m9.figshare.14984667.v7
+
+After download, place the files locally at `datasets/Public_FoG_dataset/` (`IMU/`, `PDFEinfo.csv`) as expected by the feature-extraction scripts, or edit the `dataset_dir` paths in those scripts.
 
 ## Setup
 
