@@ -3,7 +3,7 @@ Session-level LOSO MLP training on multi-window turn features.
 
 Pipeline:
 1) For every setup under
-   outputs/FoG_dataset_outputs/analysis/multi_window_turn_features:
+   outputs/multi_window_turn_features:
    - load turn_features_*.csv
    - fill NaN with 0 only for features specified as fill_value == 0 in
      feature_fill_mapping.csv
@@ -54,13 +54,7 @@ from utils.binary_classification_metrics import (
 # Config
 # ---------------------------------------------------------------------------
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-MULTI_WINDOW_ROOT = (
-    PROJECT_ROOT
-    / "outputs"
-    / "FoG_dataset_outputs"
-    / "analysis"
-    / "multi_window_turn_features"
-)
+MULTI_WINDOW_ROOT = PROJECT_ROOT / "outputs" / "multi_window_turn_features"
 FILL_MAPPING_CSV = MULTI_WINDOW_ROOT / "feature_fill_mapping.csv"
 
 # "current+previous" setup in this project is named "prev_and_current".
@@ -69,12 +63,7 @@ TARGET_SETUP_ID = "prev_and_current"
 SESSION_FEATURES_SUBDIR = "session_features"
 SESSION_FEATURES_CSV = "session_features_mean_fill0.csv"
 
-OUT_ROOT = (
-    PROJECT_ROOT
-    / "outputs"
-    / "FoG_dataset_outputs"
-    / "session_mlp_loso_prev_and_current_v2"
-)
+OUT_ROOT = PROJECT_ROOT / "outputs" / "session_mlp_loso"
 FOLD_METRICS_CSV = "session_mlp_loso_fold_metrics.csv"
 SUMMARY_CSV = "session_mlp_loso_test_summary.csv"
 MODEL_FILENAME = "session_mlp_fold_model.pt"

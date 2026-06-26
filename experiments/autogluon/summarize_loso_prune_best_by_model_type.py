@@ -13,7 +13,7 @@ Metrics per variant: test accuracy, F1 class 0, F1 class 1, robust F1 macro (fro
 confusion matrix; single-class folds count only the present class), n_features.
 
 Writes CSV under
-``outputs/FoG_dataset_outputs/autogluon_loso_feature_prune/<WINDOW_SETUP_ID>/``:
+``outputs/autogluon_loso_feature_prune/<WINDOW_SETUP_ID>/``:
 
 - ``loso_best_prune_vs_no_prune_by_model_type.csv``
 - ``loso_feature_frequency_best_prune_model.csv``
@@ -55,12 +55,7 @@ NO_PRUNE_SUFFIX = "_no_prune"
 # ``WeightedEnsembleModel`` maps to paper label ``Ensemble`` in training_LOSO_autogluon.
 EXCLUDE_MODEL_TYPES_FOR_TYPE_SUMMARY = frozenset({"Ensemble"})
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-FEATURE_PRUNE_ROOT = (
-    PROJECT_ROOT
-    / "outputs"
-    / "FoG_dataset_outputs"
-    / "autogluon_loso_feature_prune_nval2_no_time_limit_v2"
-)
+FEATURE_PRUNE_ROOT = PROJECT_ROOT / "outputs" / "autogluon_loso_feature_prune"
 
 # NNFastAI proxy folder name (matches ``feature_prune_loso_window_setup.PROXY_EXPERIMENTS``).
 NNFASTAI_PROXY_NAME = "proxy_FASTAI"
@@ -69,9 +64,7 @@ NNFASTAI_MODEL_TYPE = "NNFastAI"
 TURN_CORR_COMBINED_CSV = (
     PROJECT_ROOT
     / "outputs"
-    / "FoG_dataset_outputs"
-    / "ACII results"
-    / "corr results"
+    / "correlation"
     / "turn_feature_correlation_all_features_combined.csv"
 )
 

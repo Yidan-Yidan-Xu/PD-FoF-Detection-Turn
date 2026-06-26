@@ -2,21 +2,21 @@
 Aggregate turn-level features to participant-session level from a turn table.
 
 Input (default):
-    outputs/FoG_dataset_outputs/ACII results/features_combined/turn_features_combined_fillnan0.csv
+    outputs/features_combined/turn_features_combined_fillnan0.csv
 
 Outputs (default, controlled by booleans below):
 1) Session mean table:
-    outputs/FoG_dataset_outputs/ACII results/features_combined/turn_features_combined_fillnan0_session_mean.csv
+    outputs/features_combined/turn_features_combined_fillnan0_session_mean.csv
 2) Session random-turn table:
-    outputs/FoG_dataset_outputs/ACII results/features_combined/turn_features_combined_fillnan0_session_random_turn.csv
+    outputs/features_combined/turn_features_combined_fillnan0_session_random_turn.csv
 3) ICC table (feature vs fof_score on session-mean table, R ``irr::icc``):
-    outputs/FoG_dataset_outputs/ACII results/features_combined/turn_features_combined_fillnan0_session_mean_icc_vs_fof.csv
+    outputs/features_combined/turn_features_combined_fillnan0_session_mean_icc_vs_fof.csv
 4) ICC table after z-score standardization of each pair (feature, fof_score):
-    outputs/FoG_dataset_outputs/ACII results/features_combined/turn_features_combined_fillnan0_session_mean_icc_vs_fof_zscore.csv
+    outputs/features_combined/turn_features_combined_fillnan0_session_mean_icc_vs_fof_zscore.csv
 5) ICC table (feature vs fof_score on session-random-turn table, R ``irr::icc``):
-    outputs/FoG_dataset_outputs/ACII results/features_combined/turn_features_combined_fillnan0_session_random_turn_icc_vs_fof.csv
+    outputs/features_combined/turn_features_combined_fillnan0_session_random_turn_icc_vs_fof.csv
 6) ICC table after z-score standardization on session-random-turn table:
-    outputs/FoG_dataset_outputs/ACII results/features_combined/turn_features_combined_fillnan0_session_random_turn_icc_vs_fof_zscore.csv
+    outputs/features_combined/turn_features_combined_fillnan0_session_random_turn_icc_vs_fof_zscore.csv
 7) Session mean/median/std/range table:
     session_mean_median_turn_features_combined_fillnan0.csv
     Columns: participant, session, n_turns, fof_score, fof_group,
@@ -43,14 +43,7 @@ import pandas as pd
 
 from utils.corr_fof import compute_turn_correlations_core
 
-IN_CSV = (
-    PROJECT_ROOT
-    / "outputs"
-    / "FoG_dataset_outputs"
-    / "ACII results"
-    / "features_combined"
-    / "turn_features_combined_fillnan0.csv"
-)
+IN_CSV = PROJECT_ROOT / "outputs" / "features_combined" / "turn_features_combined_fillnan0.csv"
 OUT_CSV = IN_CSV.with_name("turn_features_combined_fillnan0_session_mean.csv")
 OUT_RANDOM_CSV = IN_CSV.with_name("turn_features_combined_fillnan0_session_random_turn.csv")
 OUT_ICC_CSV = IN_CSV.with_name("turn_features_combined_fillnan0_session_mean_icc_vs_fof.csv")
