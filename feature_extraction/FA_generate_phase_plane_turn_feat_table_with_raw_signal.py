@@ -493,7 +493,7 @@ def _run_phase_plane_pipeline():
 
     # === Save CSV ===
     df_feats = pd.DataFrame(turn_features_list)
-    save_dir = project_root / 'outputs' / 'FoG_dataset_outputs' / 'analysis' / 'feature analysis' / f'phase_plane_turn_features_raw_signal_normalised_zc_{feat_num}_v3'
+    save_dir = project_root / "outputs" / "phase_plane_turn_features"
     save_dir.mkdir(parents=True, exist_ok=True)
     save_path = save_dir / 'turn_features_raw_signal.csv'
     df_feats.to_csv(str(save_path), index=False)

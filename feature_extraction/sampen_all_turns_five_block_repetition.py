@@ -47,15 +47,7 @@ except ImportError:
 dataset_dir = project_root / "datasets" / "Public_FoG_dataset"
 imu_dir = dataset_dir / "IMU"
 meta_csv = dataset_dir / "PDFEinfo.csv"
-out_dir = (
-    project_root
-    / "outputs"
-    / "FoG_dataset_outputs"
-    / "analysis"
-    / "feature analysis"
-    / "movecomplex_optimal_parameter"
-    / "SampEn_m_r_five_block_turn"
-)
+out_dir = project_root / "outputs" / "sampen"
 plots_bic_dir = out_dir / "plots_bic_m_star"
 out_dir.mkdir(parents=True, exist_ok=True)
 plots_bic_dir.mkdir(parents=True, exist_ok=True)

@@ -55,9 +55,7 @@ from utils.binary_classification_metrics import binary_f1_per_class_or_nan, bina
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
-DEFAULT_MULTI_WINDOW_ROOT = (
-    PROJECT_ROOT / "outputs" / "FoG_dataset_outputs" / "autogluon_loso_multi_window_v3_nanmap"
-)
+DEFAULT_MULTI_WINDOW_ROOT = PROJECT_ROOT / "outputs" / "autogluon_loso"
 OUTPUT_SUBDIR_NO_ENSEMBLE = "loso_no_ensemble"
 OUTPUT_SUBDIR_WITH_ENSEMBLE = "loso_postprocess"
 # Backward-compatible default for ``process_setup_dir(..., out_subdir_name=...)``.

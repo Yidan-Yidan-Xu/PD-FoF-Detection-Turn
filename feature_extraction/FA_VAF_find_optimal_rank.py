@@ -33,16 +33,8 @@ rename_list = ['timestamp', 'ax', 'ay', 'az', 'gx', 'gy', 'gz']
 channel_names = ['ax', 'ay', 'az', 'gx', 'gy', 'gz']
 # CSV ACC columns are in g; use SI acceleration (m/s²) for features / NMF input (apply_acc_g_to_ms2)
 
-# Output: same tree as SampEn / movecomplex scripts under FoG_dataset_outputs
-base_save_dir = (
-    project_root
-    / "outputs"
-    / "FoG_dataset_outputs"
-    / "analysis"
-    / "feature analysis"
-    / "movecomplex_optimal_parameter"
-    / "VAF_rank_v2"
-)
+# Output: same tree as SampEn scripts under outputs/
+base_save_dir = project_root / "outputs" / "vaf"
 base_save_dir.mkdir(parents=True, exist_ok=True)
 
 # NMF settings

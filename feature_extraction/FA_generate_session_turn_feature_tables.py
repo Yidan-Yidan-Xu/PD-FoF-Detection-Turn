@@ -58,11 +58,7 @@ VAF_RANK = 3
 VAF_TURN_CSV = (
     project_root
     / "outputs"
-    / "FoG_dataset_outputs"
-    / "analysis"
-    / "feature analysis"
-    / "movecomplex_optimal_parameter"
-    / "VAF_rank_v2"
+    / "vaf"
     / "turn_level"
     / "turn_level_vaf_rank1to6.csv"
 )
@@ -84,14 +80,7 @@ SAMPEN_COL_TAG = _sampen_column_tag()
 VAF_COL_NAME = f"vaf_rank{int(VAF_RANK)}"
 
 # === Output directories ===
-save_dir = (
-    project_root
-    / "outputs"
-    / "FoG_dataset_outputs"
-    / "analysis"
-    / "feature analysis"
-    / "feature summary_turn_duration_2s_v3"
-)
+save_dir = project_root / "outputs" / "session_turn_features"
 save_dir.mkdir(parents=True, exist_ok=True)
 
 # === Filtering ===

@@ -7,8 +7,8 @@ Run from the repository root:
 
 Supporting modules (loaded by step 2):
 
-- `FA_generate_session_turn_feature_tables_v2.py`
-- `FA_generate_phase_plane_turn_feat_table_with_raw_signal_v2.py`
+- `FA_generate_session_turn_feature_tables.py`
+- `FA_generate_phase_plane_turn_feat_table_with_raw_signal.py`
 - `sampen_all_turns_five_block_repetition.py`
 
 Turn algorithms live in `algorithms/` (not duplicated here).

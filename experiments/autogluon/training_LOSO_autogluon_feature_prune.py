@@ -7,7 +7,7 @@ For each proxy model class (see ``PROXY_EXPERIMENTS``), runs **two** LOSO experi
 2. **Prune experiment** (``<run_name>/``) — with ``feature_prune_kwargs``.
 
 Each experiment writes to its own folder:
-``outputs/.../autogluon_loso_feature_prune/<WINDOW_SETUP_ID>/<run_name>/``.
+``outputs/autogluon_loso_feature_prune/<WINDOW_SETUP_ID>/<run_name>/``.
 
 Per fold, under ``fold_subject_<id>/``:
 
@@ -374,10 +374,7 @@ def write_summary_for_experiment(
 
 def main() -> None:
     output_root_parent: Path = (
-        tls.PROJECT_ROOT
-        / "outputs"
-        / "FoG_dataset_outputs"
-        / f"autogluon_loso_feature_prune_nval{N_VAL_SUBJECTS}_no_time_limit_v2"
+        tls.PROJECT_ROOT / "outputs" / "autogluon_loso_feature_prune"
     )
     # time_limit_per_fold: Optional[int] = 1200 # 600
     time_limit_per_fold: Optional[int] = None

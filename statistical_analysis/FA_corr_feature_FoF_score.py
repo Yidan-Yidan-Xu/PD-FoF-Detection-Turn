@@ -20,18 +20,28 @@ from utils.corr_fof import compute_turn_correlations_core
 USE_CATEGORY_AND_PLOTS = False
 
 # ==== File paths ====
-outputs_dir = project_root / 'outputs' / 'FoG_dataset_outputs' / 'ACII results'
-phase_plane_feat_name = 'phase_plane_turn_features_raw_signal_normalised_zc_46_v3'
-signal_feat_name = 'feature summary_turn_duration_2s_v3'
-combined_feat_name = 'features_combined'
-feat_folder_name = os.getenv("FA_CORR_FEATURE_FOLDER", combined_feat_name)  # default old behavior
+outputs_base = project_root / "outputs"
+phase_plane_feat_name = "phase_plane_turn_features"
+signal_feat_name = "session_turn_features"
+combined_feat_name = "features_combined"
+feat_folder_name = os.getenv("FA_CORR_FEATURE_FOLDER", combined_feat_name)
 input_csv_override = os.getenv("FA_CORR_INPUT_CSV", "").strip()
 instance_type = os.getenv("FA_CORR_INSTANCE_TYPE", "turn").strip() or "turn"
-feature_dirs = list(outputs_dir.glob(f'{feat_folder_name}*'))
 
-if not feature_dirs:
-    raise FileNotFoundError(f"No directory matching '{feat_folder_name}*' found in {outputs_dir}")
-root_path = max(feature_dirs, key=lambda p: p.stat().st_mtime)
+FEATURE_ROOTS = {
+    combined_feat_name: outputs_base / "features_combined",
+    phase_plane_feat_name: outputs_base / "phase_plane_turn_features",
+    signal_feat_name: outputs_base / "session_turn_features",
+    "session_features": outputs_base / "features_combined",
+}
+root_path = FEATURE_ROOTS.get(feat_folder_name)
+if root_path is None:
+    feature_dirs = list(outputs_base.glob(f"{feat_folder_name}*"))
+    if not feature_dirs:
+        raise FileNotFoundError(
+            f"No directory matching '{feat_folder_name}*' found under {outputs_base}"
+        )
+    root_path = max(feature_dirs, key=lambda p: p.stat().st_mtime)
 
 if feat_folder_name == phase_plane_feat_name:
     feat_cate_csv_path = root_path / "feature_categories.csv"

@@ -72,7 +72,7 @@ RANDOM_SEED = 42
 # minority bags with replacement (val/test unchanged).
 OVERSAMPLE_TRAIN_BAGS = True
 
-OUTPUT_SUBDIR = "mil_mlp_loso_winset_v6"
+OUTPUT_SUBDIR = "mimlp_loso"
 FOLD_METRICS_BAG_CSV = "mil_mlp_loso_fold_metrics_bag.csv"
 FOLD_METRICS_INSTANCE_CSV = "mil_mlp_loso_fold_metrics_instance.csv"
 FOLD_TEST_CM_F1_BAG_CSV = "mil_mlp_loso_fold_test_cm_and_f1_bag.csv"
@@ -713,7 +713,7 @@ def run_loso_one_window_setup(
 def main() -> None:
     oversample = OVERSAMPLE_TRAIN_BAGS
     out_subdir = OUTPUT_SUBDIR + ("_oversample" if oversample else "")
-    base_out = tls.PROJECT_ROOT / "outputs" / "FoG_dataset_outputs" / out_subdir
+    base_out = tls.PROJECT_ROOT / "outputs" / out_subdir
     base_out.mkdir(parents=True, exist_ok=True)
 
     print(f"OVERSAMPLE_TRAIN_BAGS={oversample} -> {base_out}")

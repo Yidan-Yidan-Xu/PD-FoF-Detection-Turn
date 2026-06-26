@@ -1,11 +1,11 @@
 """
 For each detected turn and temporal window setup, build **one row** whose columns are:
 
-  - Turn-level features from ``FA_generate_session_turn_feature_tables_v2.py`` (same names as that
+  - Turn-level features from ``FA_generate_session_turn_feature_tables.py`` (same names as that
     script’s ``turn_features.csv`` for IMU stride stats, Extractor, five-block SampEn, ``vaf_rank3``
     from NMF on the window IMU using ``compute_vaf_avg_over_repeats`` — same recipe as
     ``FA_VAF_find_optimal_rank.py`` (transpose when T>C, min-shift, mean over 5 NMF seeds).
-  - Phase-plane features from ``FA_generate_phase_plane_turn_feat_table_with_raw_signal_v2.py``
+  - Phase-plane features from ``FA_generate_phase_plane_turn_feat_table_with_raw_signal.py``
     (``extract_turn_features`` only), **same column names** as that script’s phase-plane output.
   - ``window_duration`` — length (s) of the analysis window ``[t_lo, t_hi]``.
 
@@ -18,7 +18,7 @@ For each detected turn and temporal window setup, build **one row** whose column
 No separate “session-level” aggregate features and no separate session/phase CSVs: one
 ``turn_features_<feature_count>.csv`` per window setup folder.
 
-Outputs: ``outputs/.../multi_window_turn_features/<setup_id>/turn_features_<feature_count>.csv``
+Outputs: ``outputs/multi_window_turn_features/<setup_id>/turn_features_<feature_count>.csv``
   where ``feature_count`` is the number of **feature** columns only (excludes label columns
   ``participant``, ``session``, ``turn_id``, ``fof_score``, ``fof_group``).
 """
@@ -49,12 +49,12 @@ def _load_module(path: Path, name: str):
 
 
 ST = _load_module(
-    FEATURE_EXTRACTION_DIR / "FA_generate_session_turn_feature_tables_v2.py",
-    "session_turn_feat_v2",
+    FEATURE_EXTRACTION_DIR / "FA_generate_session_turn_feature_tables.py",
+    "session_turn_feat",
 )
 PP = _load_module(
-    FEATURE_EXTRACTION_DIR / "FA_generate_phase_plane_turn_feat_table_with_raw_signal_v2.py",
-    "phase_plane_turn_feat_v2",
+    FEATURE_EXTRACTION_DIR / "FA_generate_phase_plane_turn_feat_table_with_raw_signal.py",
+    "phase_plane_turn_feat",
 )
 
 from data_process import generate_stride_feature  # noqa: E402
@@ -91,13 +91,7 @@ raw_list = [
 ]
 rename_list = ["timestamp", "ax", "ay", "az", "gx", "gy", "gz"]
 
-OUT_DIR = (
-    PROJECT_ROOT
-    / "outputs"
-    / "FoG_dataset_outputs"
-    / "analysis"
-    / "multi_window_turn_features"
-)
+OUT_DIR = PROJECT_ROOT / "outputs" / "multi_window_turn_features"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 # Not counted in filename ``feature_count`` (IDs / outcome labels only)
@@ -200,7 +194,7 @@ def build_session_turn_level_row(
     score,
     fof_group: str,
 ) -> dict:
-    """Same columns as ``FA_generate_session_turn_feature_tables_v2`` per-turn row (no window_duration)."""
+    """Same columns as ``FA_generate_session_turn_feature_tables`` per-turn row (no window_duration)."""
     feat = {
         "participant": id_short,
         "session": session_number,

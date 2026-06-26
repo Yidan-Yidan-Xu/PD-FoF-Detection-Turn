@@ -37,13 +37,7 @@ MULTI_WINDOW_SETUP_IDS: List[str] = [
     "current_plus_20pct_before_after",
 ]
 
-MULTI_WINDOW_FEATURES_ROOT = (
-    PROJECT_ROOT
-    / "outputs"
-    / "FoG_dataset_outputs"
-    / "analysis"
-    / "multi_window_turn_features"
-)
+MULTI_WINDOW_FEATURES_ROOT = PROJECT_ROOT / "outputs" / "multi_window_turn_features"
 
 LABEL_BINARY = "FES-I 01"
 FOF_CUTOFF = 23
@@ -1220,7 +1214,7 @@ if __name__ == "__main__":
     EXCLUDE_HYPERPARAMETER_FAMILIES: List[str] = ["CAT", "XT"]
 
     # One LOSO run per window setup using feature CSVs from feature_extraction/FA_multi_window_turn_features.py
-    output_base = PROJECT_ROOT / "outputs" / "FoG_dataset_outputs" / "autogluon_loso_multi_window"
+    output_base = PROJECT_ROOT / "outputs" / "autogluon_loso"
     output_base.mkdir(parents=True, exist_ok=True)
 
     for setup_id in MULTI_WINDOW_SETUP_IDS:

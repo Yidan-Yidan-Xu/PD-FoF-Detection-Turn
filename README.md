@@ -49,10 +49,22 @@ python experiments/autogluon/training_LOSO_autogluon_feature_prune.py
 python experiments/mimlp/mi_MLP_training_LOSO_winset.py
 ```
 
-Outputs are written under `outputs/FoG_dataset_outputs/`.
+Outputs are written under `outputs/` (e.g. `outputs/multi_window_turn_features/` for feature CSVs).
+
+| Path | Contents |
+|------|----------|
+| `outputs/vaf/` | VAF rank analysis |
+| `outputs/sampen/` | Sample-entropy curves |
+| `outputs/session_turn_features/` | Standalone session turn features |
+| `outputs/phase_plane_turn_features/` | Standalone phase-plane features |
+| `outputs/multi_window_turn_features/` | Main multi-window feature CSVs (6 setups) |
+| `outputs/autogluon_loso/` | AutoGluon LOSO runs |
+| `outputs/autogluon_loso_feature_prune/` | Feature-prune experiments |
+| `outputs/mimlp_loso/` | mi-MLP LOSO (all window setups) |
+| `outputs/features_combined/` | Combined / session-aggregated tables |
 
 ## Notes
 
 - Binary label: `FES-I 01`; cutoff `FOF_CUTOFF = 23` in `experiments/autogluon/training_LOSO_autogluon.py`.
-- Feature CSV path: `outputs/FoG_dataset_outputs/analysis/multi_window_turn_features/`.
+- Feature CSV path: `outputs/multi_window_turn_features/`.
 - Run all commands from the repository root.
