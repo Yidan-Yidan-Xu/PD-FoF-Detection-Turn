@@ -25,7 +25,7 @@ def compute_vaf_avg_over_repeats(
     """
     Mean VAF for a given matrix and rank by repeating NMF with different random seeds.
 
-    Matches ``FA_VAF_find_optimal_rank.py`` / turn-level pipeline:
+    Matches ``VAF_find_optimal_rank.py`` / turn-level pipeline:
 
     - ``X_time_by_channels`` is ``(T, C)`` (time × channels, e.g. ax…gz).
     - If ``T > C``, transpose to ``(C, T)`` before NMF (channels × time).

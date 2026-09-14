@@ -13,6 +13,11 @@ project_root = Path(__file__).parent.parent
 sys.path.insert(0, str(project_root))
 
 from utils.corr_fof import compute_turn_correlations_core
+from utils.feature_fill import (
+    CURRENT_ONLY_DIR,
+    load_current_only_turn_features_for_stats,
+    numeric_feature_columns,
+)
 
 # ==== Options ====
 # True: read feature category CSV, merge Category column, save WITH_CATEGORY table + heatmaps + per-category plots.
@@ -21,18 +26,17 @@ USE_CATEGORY_AND_PLOTS = False
 
 # ==== File paths ====
 outputs_base = project_root / "outputs"
+stats_out_dir = outputs_base / "statistical_analysis"
 phase_plane_feat_name = "phase_plane_turn_features"
 signal_feat_name = "session_turn_features"
-combined_feat_name = "features_combined"
-feat_folder_name = os.getenv("FA_CORR_FEATURE_FOLDER", combined_feat_name)
+feat_folder_name = os.getenv("FA_CORR_FEATURE_FOLDER", "current_only").strip() or "current_only"
 input_csv_override = os.getenv("FA_CORR_INPUT_CSV", "").strip()
 instance_type = os.getenv("FA_CORR_INSTANCE_TYPE", "turn").strip() or "turn"
 
 FEATURE_ROOTS = {
-    combined_feat_name: outputs_base / "features_combined",
+    "current_only": CURRENT_ONLY_DIR,
     phase_plane_feat_name: outputs_base / "phase_plane_turn_features",
     signal_feat_name: outputs_base / "session_turn_features",
-    "session_features": outputs_base / "features_combined",
 }
 root_path = FEATURE_ROOTS.get(feat_folder_name)
 if root_path is None:
@@ -43,16 +47,16 @@ if root_path is None:
         )
     root_path = max(feature_dirs, key=lambda p: p.stat().st_mtime)
 
+use_current_only = feat_folder_name == "current_only" and not input_csv_override
+feat_cate_csv_path = root_path / "feature_categories.csv"
 if feat_folder_name == phase_plane_feat_name:
     feat_cate_csv_path = root_path / "feature_categories.csv"
     turn_csv_path = root_path / "turn_features_raw_signal.csv"
 elif feat_folder_name == signal_feat_name:
     feat_cate_csv_path = root_path / "turn_instance_feature_categories.csv"
     turn_csv_path = root_path / "turn_features.csv"
-elif feat_folder_name == combined_feat_name:
-    turn_csv_path = root_path / "turn_features_combined_fillnan0_session_random_turn.csv"
-elif feat_folder_name == "session_features":
-    turn_csv_path = root_path / "session_features_combined_fillnan0.csv"
+else:
+    turn_csv_path = None
 
 if input_csv_override:
     turn_csv_path = root_path / input_csv_override
@@ -61,14 +65,25 @@ if input_csv_override:
 corr_output_subdir = os.getenv("FA_CORR_OUTPUT_SUBDIR", "").strip()
 if corr_output_subdir:
     corr_output_dir = root_path / corr_output_subdir
+elif use_current_only:
+    corr_output_dir = stats_out_dir / "turn_feature_correlation_results"
 else:
-    corr_output_dir = root_path / "feature_session_random_turn_correlation_results"
+    corr_output_dir = root_path / "feature_correlation_results"
 corr_output_dir.mkdir(parents=True, exist_ok=True)
 
-cate_output_dir = root_path / "feature_correlation_results" / "categorized_turn_corr"
+cate_output_dir = corr_output_dir.parent / "categorized_turn_corr"
 
 # ==== Columns to exclude from correlation computation ====
-exclude_cols_turn = ['participant', 'session', 'fof_score', 'fof_group', 'turn_id', 'n_turns', 'selected_turn_id']
+exclude_cols_turn = [
+    "participant",
+    "session",
+    "fof_score",
+    "fof_group",
+    "turn_id",
+    "n_turns",
+    "selected_turn_id",
+    "window_duration",
+]
 
 
 def sanitize_filename(name: str) -> str:
@@ -245,8 +260,16 @@ def plot_significant_by_category(corr_df: pd.DataFrame,
 
 
 # ==== Read CSV data ====
-print(f"Reading features from: {turn_csv_path}")
-df_turns = pd.read_csv(str(turn_csv_path))
+if use_current_only:
+    turn_csv_path, df_turns = load_current_only_turn_features_for_stats()
+    print(f"Reading features from: {turn_csv_path} (dropped window_duration; NaNs left as true missing)")
+    corr_feature_cols = numeric_feature_columns(df_turns)
+else:
+    if turn_csv_path is None or not Path(turn_csv_path).is_file():
+        raise FileNotFoundError(f"Feature CSV not found for folder {feat_folder_name!r}: {turn_csv_path}")
+    print(f"Reading features from: {turn_csv_path}")
+    df_turns = pd.read_csv(str(turn_csv_path))
+    corr_feature_cols = None
 
 if USE_CATEGORY_AND_PLOTS:
     if not feat_cate_csv_path.is_file():
@@ -263,7 +286,7 @@ if USE_CATEGORY_AND_PLOTS:
     )
 else:
     corr_df, alpha_corr_used, _ = compute_turn_correlations_core(
-        df_turns, exclude_cols_turn, alpha=0.05
+        df_turns, exclude_cols_turn, alpha=0.05, feature_cols=corr_feature_cols
     )
     save_all_features_corr_table(corr_df, instance_type, corr_output_dir, alpha_corr_used)
 

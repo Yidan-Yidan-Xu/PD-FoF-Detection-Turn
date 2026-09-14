@@ -1,11 +1,11 @@
 """
 For each detected turn and temporal window setup, build **one row** whose columns are:
 
-  - Turn-level features from ``FA_generate_session_turn_feature_tables.py`` (same names as that
+  - Turn-level features from ``generate_turn_feature_tables.py`` (same names as that
     script’s ``turn_features.csv`` for IMU stride stats, Extractor, five-block SampEn, ``vaf_rank3``
     from NMF on the window IMU using ``compute_vaf_avg_over_repeats`` — same recipe as
-    ``FA_VAF_find_optimal_rank.py`` (transpose when T>C, min-shift, mean over 5 NMF seeds).
-  - Phase-plane features from ``FA_generate_phase_plane_turn_feat_table_with_raw_signal.py``
+    ``VAF_find_optimal_rank.py`` (transpose when T>C, min-shift, mean over 5 NMF seeds).
+  - Phase-plane features from ``generate_phase_plane_turn_feat_table_with_raw_signal.py``
     (``extract_turn_features`` only), **same column names** as that script’s phase-plane output.
   - ``window_duration`` — length (s) of the analysis window ``[t_lo, t_hi]``.
 
@@ -21,9 +21,13 @@ No separate “session-level” aggregate features and no separate session/phase
 Outputs: ``outputs/multi_window_turn_features/<setup_id>/turn_features_<feature_count>.csv``
   where ``feature_count`` is the number of **feature** columns only (excludes label columns
   ``participant``, ``session``, ``turn_id``, ``fof_score``, ``fof_group``).
+
+Run a subset of window strategies with ``--setups``, e.g. ``--setups current_only``
+(statistical analysis uses that CSV and drops ``window_duration``).
 """
 from __future__ import annotations
 
+import argparse
 import importlib.util
 import sys
 from glob import glob
@@ -49,21 +53,22 @@ def _load_module(path: Path, name: str):
 
 
 ST = _load_module(
-    FEATURE_EXTRACTION_DIR / "FA_generate_session_turn_feature_tables.py",
-    "session_turn_feat",
+    FEATURE_EXTRACTION_DIR / "generate_turn_feature_tables.py",
+    "turn_feat",
 )
 PP = _load_module(
-    FEATURE_EXTRACTION_DIR / "FA_generate_phase_plane_turn_feat_table_with_raw_signal.py",
+    FEATURE_EXTRACTION_DIR / "generate_phase_plane_turn_feat_table_with_raw_signal.py",
     "phase_plane_turn_feat",
 )
 
-from data_process import generate_stride_feature  # noqa: E402
+from algorithms.midstance_stride_detection import generate_stride_feature  # noqa: E402
 
 from algorithms.turn_detection import turn_detection_algorithms as alg  # noqa: E402
 from utils.tools import butterworth_lowpass_filter  # noqa: E402
 from scipy.signal import detrend, savgol_filter  # noqa: E402
 from utils.movement_complexity_features import compute_vaf_avg_over_repeats  # noqa: E402
 from utils.tools import apply_acc_g_to_ms2  # noqa: E402
+from utils.feature_fill import apply_physical_zero_fills  # noqa: E402
 
 VAF_RANK = 3
 VAF_COLUMN = f"vaf_rank{VAF_RANK}"
@@ -179,7 +184,7 @@ def preprocess_imu_phase_plane(session_data: pd.DataFrame, id_short: str) -> pd.
     return imu_data
 
 
-def build_session_turn_level_row(
+def build_imu_turn_level_row(
     seg: pd.DataFrame,
     stride_lengths,
     stride_velocities,
@@ -194,7 +199,7 @@ def build_session_turn_level_row(
     score,
     fof_group: str,
 ) -> dict:
-    """Same columns as ``FA_generate_session_turn_feature_tables`` per-turn row (no window_duration)."""
+    """Same columns as ``generate_turn_feature_tables`` per-turn row (no window_duration)."""
     feat = {
         "participant": id_short,
         "session": session_number,
@@ -295,10 +300,25 @@ def extract_phase_plane_feats(turn_data: pd.DataFrame) -> dict:
     }
 
 
-def main():
+def _parse_setup_ids(argv: list[str] | None = None) -> list[str]:
+    parser = argparse.ArgumentParser(description="Extract turn-level features for window strategies.")
+    parser.add_argument(
+        "--setups",
+        nargs="+",
+        choices=WINDOW_SETUP_IDS,
+        default=None,
+        help="Window strategies to extract (default: all 6).",
+    )
+    args = parser.parse_args(argv)
+    return list(args.setups) if args.setups else list(WINDOW_SETUP_IDS)
+
+
+def main(setup_ids: list[str] | None = None):
+    if setup_ids is None:
+        setup_ids = _parse_setup_ids()
     meta_data = pd.read_csv(meta_data_path)
 
-    for setup_id in WINDOW_SETUP_IDS:
+    for setup_id in setup_ids:
         rows: list[dict] = []
 
         for id_name in meta_data["ID"].unique():
@@ -348,7 +368,7 @@ def main():
 
                     turn_data = seg.reset_index(drop=True)
 
-                    row = build_session_turn_level_row(
+                    row = build_imu_turn_level_row(
                         seg,
                         stride_lengths,
                         stride_velocities,
@@ -375,6 +395,7 @@ def main():
                     rows.append(row)
 
         df = pd.DataFrame(rows)
+        df = apply_physical_zero_fills(df)
         setup_dir = OUT_DIR / setup_id
         setup_dir.mkdir(parents=True, exist_ok=True)
         feat_count = sum(1 for c in df.columns if c not in METADATA_COLUMNS_FOR_COUNT)

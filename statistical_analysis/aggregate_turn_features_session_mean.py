@@ -1,24 +1,25 @@
 """
-Aggregate turn-level features to participant-session level from a turn table.
+Aggregate turn-level features to participant-session level from the current-only window table.
 
 Input (default):
-    outputs/features_combined/turn_features_combined_fillnan0.csv
+    outputs/multi_window_turn_features/current_only/turn_features_<n>.csv
+    (``window_duration`` dropped; remaining NaNs are true missing and are not imputed)
 
-Outputs (default, controlled by booleans below):
+Outputs (default, under ``outputs/statistical_analysis/``, controlled by booleans below):
 1) Session mean table:
-    outputs/features_combined/turn_features_combined_fillnan0_session_mean.csv
+    turn_features_current_only_session_mean.csv
 2) Session random-turn table:
-    outputs/features_combined/turn_features_combined_fillnan0_session_random_turn.csv
+    turn_features_current_only_session_random_turn.csv
 3) ICC table (feature vs fof_score on session-mean table, R ``irr::icc``):
-    outputs/features_combined/turn_features_combined_fillnan0_session_mean_icc_vs_fof.csv
+    turn_features_current_only_session_mean_icc_vs_fof.csv
 4) ICC table after z-score standardization of each pair (feature, fof_score):
-    outputs/features_combined/turn_features_combined_fillnan0_session_mean_icc_vs_fof_zscore.csv
+    turn_features_current_only_session_mean_icc_vs_fof_zscore.csv
 5) ICC table (feature vs fof_score on session-random-turn table, R ``irr::icc``):
-    outputs/features_combined/turn_features_combined_fillnan0_session_random_turn_icc_vs_fof.csv
+    turn_features_current_only_session_random_turn_icc_vs_fof.csv
 6) ICC table after z-score standardization on session-random-turn table:
-    outputs/features_combined/turn_features_combined_fillnan0_session_random_turn_icc_vs_fof_zscore.csv
+    turn_features_current_only_session_random_turn_icc_vs_fof_zscore.csv
 7) Session mean/median/std/range table:
-    session_mean_median_turn_features_combined_fillnan0.csv
+    session_mean_median_turn_features_current_only.csv
     Columns: participant, session, n_turns, fof_score, fof_group,
     then per turn feature: {feat}_mean, {feat}_median, {feat}_std, {feat}_range
 8) Session mean/median vs FoF correlation table (optional, separate toggle):
@@ -42,29 +43,28 @@ sys.path.insert(0, str(PROJECT_ROOT))
 import pandas as pd
 
 from utils.corr_fof import compute_turn_correlations_core
+from utils.feature_fill import load_current_only_turn_features_for_stats, numeric_feature_columns
 
-IN_CSV = PROJECT_ROOT / "outputs" / "features_combined" / "turn_features_combined_fillnan0.csv"
-OUT_CSV = IN_CSV.with_name("turn_features_combined_fillnan0_session_mean.csv")
-OUT_RANDOM_CSV = IN_CSV.with_name("turn_features_combined_fillnan0_session_random_turn.csv")
-OUT_ICC_CSV = IN_CSV.with_name("turn_features_combined_fillnan0_session_mean_icc_vs_fof.csv")
-OUT_ICC_Z_CSV = IN_CSV.with_name("turn_features_combined_fillnan0_session_mean_icc_vs_fof_zscore.csv")
-OUT_RANDOM_ICC_CSV = IN_CSV.with_name("turn_features_combined_fillnan0_session_random_turn_icc_vs_fof.csv")
-OUT_RANDOM_ICC_Z_CSV = IN_CSV.with_name("turn_features_combined_fillnan0_session_random_turn_icc_vs_fof_zscore.csv")
-OUT_MEAN_MEDIAN_CSV = IN_CSV.with_name("session_mean_median_turn_features_combined_fillnan0.csv")
-FEATURES_COMBINED_DIR = IN_CSV.parent
+STATS_OUT_DIR = PROJECT_ROOT / "outputs" / "statistical_analysis"
+OUT_CSV = STATS_OUT_DIR / "turn_features_current_only_session_mean.csv"
+OUT_RANDOM_CSV = STATS_OUT_DIR / "turn_features_current_only_session_random_turn.csv"
+OUT_ICC_CSV = STATS_OUT_DIR / "turn_features_current_only_session_mean_icc_vs_fof.csv"
+OUT_ICC_Z_CSV = STATS_OUT_DIR / "turn_features_current_only_session_mean_icc_vs_fof_zscore.csv"
+OUT_RANDOM_ICC_CSV = STATS_OUT_DIR / "turn_features_current_only_session_random_turn_icc_vs_fof.csv"
+OUT_RANDOM_ICC_Z_CSV = STATS_OUT_DIR / "turn_features_current_only_session_random_turn_icc_vs_fof_zscore.csv"
+OUT_MEAN_MEDIAN_CSV = STATS_OUT_DIR / "session_mean_median_turn_features_current_only.csv"
 TURN_CORR_CSV = (
-    FEATURES_COMBINED_DIR
+    STATS_OUT_DIR
     / "turn_feature_correlation_results"
     / "turn_feature_correlation_all_features.csv"
 )
 SESSION_MEDIAN_MEAN_CORR_DIR = (
-    FEATURES_COMBINED_DIR / "session_median_mean_feature_correlation_results"
+    STATS_OUT_DIR / "session_median_mean_feature_correlation_results"
 )
 SESSION_MEDIAN_MEAN_CORR_CSV = (
     SESSION_MEDIAN_MEAN_CORR_DIR / "session_median_mean_feature_correlation_all_features.csv"
 )
-TURN_CORR_BONF_COL = "Is_significant_0.000178"
-TURN_CORR_SIG_COL = f"turn_{TURN_CORR_BONF_COL}"
+TURN_CORR_SIG_COL = "turn_Is_significant_bonferroni"
 CORR_ALPHA = 0.05
 SESSION_CORR_EXCLUDE_COLS = ["participant", "session", "fof_score", "fof_group", "n_turns"]
 RANDOM_SEED = 42
@@ -340,8 +340,22 @@ def _load_or_build_session_mean_median_table(
         return mean_median_df, loaded_feature_cols, "csv"
 
     mean_median_df = _build_session_mean_median_table(df, id_cols, feature_cols)
-    print(f"[session mean/median] Built from turn table: {IN_CSV}")
+    print("[session mean/median] Built from current_only turn table")
     return mean_median_df, feature_cols, "turn"
+
+
+def _turn_bonferroni_col(columns: Sequence[str]) -> str:
+    """Bonferroni flag column from ``FA_corr_feature_FoF_score.py`` (not the raw α=0.05 flag)."""
+    bonf = [
+        c
+        for c in columns
+        if c.startswith("Is_significant_") and c != "Is_significant_0.05"
+    ]
+    if not bonf:
+        raise SystemExit(
+            f"Turn correlation table missing Bonferroni column (Is_significant_*): {TURN_CORR_CSV}"
+        )
+    return bonf[0]
 
 
 def _load_turn_correlation_lookup() -> tuple[dict[str, bool], dict[str, float]]:
@@ -351,10 +365,7 @@ def _load_turn_correlation_lookup() -> tuple[dict[str, bool], dict[str, float]]:
         return {}, {}
 
     turn_corr = pd.read_csv(TURN_CORR_CSV)
-    if TURN_CORR_BONF_COL not in turn_corr.columns:
-        raise SystemExit(
-            f"Turn correlation table missing column {TURN_CORR_BONF_COL!r}: {TURN_CORR_CSV}"
-        )
+    bonf_col = _turn_bonferroni_col(turn_corr.columns)
     if "Spearman_coeff" not in turn_corr.columns:
         raise SystemExit(
             f"Turn correlation table missing column 'Spearman_coeff': {TURN_CORR_CSV}"
@@ -369,7 +380,7 @@ def _load_turn_correlation_lookup() -> tuple[dict[str, bool], dict[str, float]]:
 
     sig_map = {
         str(feat): _to_bool(val)
-        for feat, val in turn_corr.set_index("Feature")[TURN_CORR_BONF_COL].items()
+        for feat, val in turn_corr.set_index("Feature")[bonf_col].items()
     }
     rho_map = {
         str(feat): float(val)
@@ -575,29 +586,21 @@ def main() -> None:
     df = pd.DataFrame()
     feature_cols: List[str] = []
     if need_turn_input:
-        if not IN_CSV.is_file():
-            raise SystemExit(f"Input CSV not found: {IN_CSV}")
-
-        df = pd.read_csv(IN_CSV)
+        in_csv, df = load_current_only_turn_features_for_stats()
+        print(f"Loaded current_only turn features: {in_csv}")
         required = {"participant", "session"}
         if not required.issubset(df.columns):
             raise SystemExit(
                 f"Input CSV must contain columns {sorted(required)!r}. Got: {list(df.columns)!r}"
             )
 
-        ignore_cols = {"turn_id"}
-        numeric_cols: List[str] = [
-            c
-            for c in df.columns
-            if c not in id_cols
-            and c not in ignore_cols
-            and pd.api.types.is_numeric_dtype(df[c])
-        ]
-        if not numeric_cols:
-            raise SystemExit("No numeric feature columns found to aggregate.")
-
+        feature_cols = numeric_feature_columns(df)
         label_cols = [c for c in ["fof_score", "fof_group"] if c in df.columns]
-        feature_cols = [c for c in numeric_cols if c not in label_cols]
+        numeric_cols = feature_cols + [
+            c for c in label_cols if c in df.columns and pd.api.types.is_numeric_dtype(df[c])
+        ]
+        if not feature_cols:
+            raise SystemExit("No numeric feature columns found to aggregate.")
 
     mean_median_df = pd.DataFrame()
     session_corr_df = pd.DataFrame()
