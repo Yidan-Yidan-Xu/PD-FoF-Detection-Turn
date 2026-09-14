@@ -16,6 +16,12 @@ from utils.binary_classification_metrics import (
     binary_f1_macro_robust,
     binary_f1_per_class_or_nan,
 )
+from utils.feature_fill import (
+    DEFAULT_FILL_MAPPING_CSV,
+    SCALED_MISSING_SENTINEL,
+    find_turn_features_csv,
+    load_feature_fill_mapping,
+)
 
 
 G_TO_MS2 = 9.80665
@@ -27,7 +33,7 @@ AUTOGLUON_FIT_PRESETS = "best_quality"
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
-# Must match ``WINDOW_SETUP_IDS`` in ``data analysis/FA_multi_window_turn_features.py``.
+# Must match ``WINDOW_SETUP_IDS`` in ``feature_extraction/multi_window_turn_features.py``.
 MULTI_WINDOW_SETUP_IDS: List[str] = [
     "current_only",
     "prev_and_current",
@@ -141,24 +147,9 @@ def apply_hyperparameter_exclusions(
     return new_hps, removed, absent
 
 
-def find_turn_features_csv(setup_dir: Path) -> Path:
-    """Pick ``turn_features_<n>.csv`` with largest feature-count suffix if multiple exist."""
-    files = sorted(setup_dir.glob("turn_features_*.csv"))
-    if not files:
-        raise FileNotFoundError(f"No turn_features_*.csv under {setup_dir}")
-
-    def feat_count(p: Path) -> int:
-        try:
-            return int(p.stem.split("_")[-1])
-        except ValueError:
-            return -1
-
-    return max(files, key=feat_count)
-
-
 def load_multi_window_turn_features_csv(csv_path: Path) -> pd.DataFrame:
     """
-    Load one setup CSV from ``FA_multi_window_turn_features`` pipeline.
+    Load one setup CSV from ``multi_window_turn_features`` pipeline.
     ACC is already m/s² in that pipeline — do not apply ``convert_acc_columns_to_ms2`` again.
     """
     df = pd.read_csv(csv_path)
@@ -198,10 +189,7 @@ def numeric_feature_frame(df: pd.DataFrame, label: str, drop_cols: List[str]) ->
 # Feature-aware NaN filling (per-fold, after StandardScaler)
 # ---------------------------------------------------------------------------
 
-FEATURE_FILL_MAPPING_CSV = (
-    MULTI_WINDOW_FEATURES_ROOT
-    / "feature_fill_mapping.csv"
-)
+FEATURE_FILL_MAPPING_CSV = DEFAULT_FILL_MAPPING_CSV
 
 
 class FeatureFillMapper:
@@ -215,24 +203,21 @@ class FeatureFillMapper:
         b) fit ``StandardScaler`` on the result (remaining NaN excluded via
            ``nanmean`` / ``nanstd``);
         c) scale all features;
-        d) fill remaining NaN with ``-5`` (sentinel), scaled median, or
-           ``0.0`` in scaled space (default).
+        d) fill remaining NaN with ``SCALED_MISSING_SENTINEL`` (``-5``) or
+           scaled training median.
     2.  ``transform(other_df, feature_cols)`` — same pre-fill, scale, and
         post-fill using the scaler and fill values from step 1.
 
     Fill rules from the CSV (``fill_value`` column):
 
-    * ``0`` (or any non-negative constant) — **physical value in original
-      space**: NaN is replaced with this constant **before** the scaler is
-      fitted, so the zero participates in the mean/std calculation.
-    * Negative constant (e.g. ``-5``) — **sentinel in scaled space**: NaN
-      stays through scaling (excluded from mean/std via ``nanmean``/
-      ``nanstd``), then filled directly as ``-5`` in scaled space.
+    * ``0`` (or any non-negative constant) — physical zeros should already be written
+      at feature extraction; leftover NaNs are still pre-filled here as a safety net.
+    * Negative constant (e.g. ``-5``) or **unlisted remaining NaNs** — **true missing**:
+      NaN stays through scaling, then filled with ``SCALED_MISSING_SENTINEL`` (``-5``)
+      in scaled space.
     * ``TRAIN_MEDIAN`` — training-set column median (computed on raw values
       before scaling, then mapped through the scaler); NaN excluded from
       scaler fitting.
-    * Features **not listed** in the CSV — filled with ``0.0`` in scaled
-      space (equivalent to the training-set mean) after scaling.
     """
 
     _PREFILL = "prefill"   # fill before scaling (physical zero)
@@ -240,11 +225,7 @@ class FeatureFillMapper:
 
     def __init__(self, mapping_csv: Optional[Path] = None) -> None:
         csv_path = mapping_csv or FEATURE_FILL_MAPPING_CSV
-        self._raw_map: Dict[str, str] = {}
-        if csv_path.is_file():
-            mdf = pd.read_csv(csv_path)
-            for _, row in mdf.iterrows():
-                self._raw_map[str(row["feature"])] = str(row["fill_value"]).strip()
+        self._raw_map: Dict[str, str] = load_feature_fill_mapping(csv_path)
         self._scaler: Optional[Any] = None
         self._fill_values: Dict[str, float] = {}
         self._prefill_cols: Dict[str, float] = {}
@@ -313,7 +294,7 @@ class FeatureFillMapper:
                 except ValueError:
                     pass
             else:
-                self._fill_values[col] = 0.0
+                self._fill_values[col] = float(SCALED_MISSING_SENTINEL)
 
         for i, col in enumerate(feature_cols):
             if col in self._prefill_cols:
@@ -321,7 +302,7 @@ class FeatureFillMapper:
             vals = X_scaled[:, i]
             mask = np.isnan(vals)
             if mask.any():
-                vals[mask] = self._fill_values.get(col, 0.0)
+                vals[mask] = self._fill_values.get(col, SCALED_MISSING_SENTINEL)
             X_scaled[:, i] = vals
 
         for i, col in enumerate(feature_cols):
@@ -353,7 +334,7 @@ class FeatureFillMapper:
             vals = X_scaled[:, i]
             mask = np.isnan(vals)
             if mask.any():
-                vals[mask] = self._fill_values.get(col, 0.0)
+                vals[mask] = self._fill_values.get(col, SCALED_MISSING_SENTINEL)
             X_scaled[:, i] = vals
 
         for i, col in enumerate(feature_cols):
@@ -1213,7 +1194,7 @@ if __name__ == "__main__":
     # Only used when USE_FIXED_HYPERPARAMETERS_HPO is False: keys removed from merged hyperparameters.
     EXCLUDE_HYPERPARAMETER_FAMILIES: List[str] = ["CAT", "XT"]
 
-    # One LOSO run per window setup using feature CSVs from feature_extraction/FA_multi_window_turn_features.py
+    # One LOSO run per window setup using feature CSVs from feature_extraction/multi_window_turn_features.py
     output_base = PROJECT_ROOT / "outputs" / "autogluon_loso"
     output_base.mkdir(parents=True, exist_ok=True)
 

@@ -3,7 +3,7 @@ Turn-level features only. Sample entropy per turn uses the same five-block stitc
 ``sampen_all_turns_five_block_repetition.py`` (``duplicate_seg_shifted_n_blocks``, N_BLOCKS=5),
 with m=2 and r=0.25 (EntropyHub: tolerance = r * std(x)).
 
-Turn-level VAF is read from CSV (``FA_VAF_find_optimal_rank.py``); the column name is ``vaf_rank{R}`` with ``R`` = ``VAF_RANK``.
+Turn-level VAF is read from CSV (``VAF_find_optimal_rank.py``); the column name is ``vaf_rank{R}`` with ``R`` = ``VAF_RANK``.
 
 SampEn columns are named ``sampen_{axis}_{tag}`` and ``sampen_mean_all_axes_{tag}``, where ``tag`` encodes ``m``, ``r``, ``n_blocks``, and ``five_block`` (e.g. ``m2_r0p25_nb5_five_block``).
 
@@ -31,7 +31,7 @@ from scipy.signal import butter, filtfilt, detrend
 
 from algorithms.turn_detection import turn_detection_algorithms as alg
 from utils.tools import apply_acc_g_to_ms2
-from data_process import generate_stride_feature
+from algorithms.midstance_stride_detection import generate_stride_feature
 from utils.FeatureExtractor import FeatureExtractor
 from utils.sampen_error_entropyhub import sampen_one_r_max_and_rel_errors
 
@@ -53,7 +53,7 @@ SAMPEN_M = 2
 SAMPEN_R = 0.25
 SAMPEN_TAU = 1
 
-# Turn-level VAF: read from FA_VAF_find_optimal_rank.py -> turn_level/turn_level_vaf_rank1to6.csv
+# Turn-level VAF: read from VAF_find_optimal_rank.py -> turn_level/turn_level_vaf_rank1to6.csv
 VAF_RANK = 3
 VAF_TURN_CSV = (
     project_root
@@ -107,7 +107,7 @@ def _require_csv(path: Path, hint: str) -> None:
 
 
 def load_vaf_turn_for_rank(csv_path: Path, rank: int) -> pd.DataFrame:
-    _require_csv(csv_path, "VAF turn table (run FA_VAF_find_optimal_rank.py turn_level)")
+    _require_csv(csv_path, "VAF turn table (run VAF_find_optimal_rank.py turn_level)")
     df = pd.read_csv(csv_path)
     sel = df[df["rank"] == int(rank)].copy()
     if sel.empty:
@@ -151,7 +151,7 @@ def sampen_five_block_per_channel(seg: pd.DataFrame, m: int, r: float, tau: int)
 df_vaf_turn = load_vaf_turn_for_rank(VAF_TURN_CSV, VAF_RANK)
 
 
-def _run_session_turn_pipeline():
+def _run_turn_pipeline():
     meta_data = pd.read_csv(meta_data_path)
     turn_features_list = []
 
@@ -291,4 +291,4 @@ def _run_session_turn_pipeline():
 
 
 if __name__ == "__main__":
-    _run_session_turn_pipeline()
+    _run_turn_pipeline()

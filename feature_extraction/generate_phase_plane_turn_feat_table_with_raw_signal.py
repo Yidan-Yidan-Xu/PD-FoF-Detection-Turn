@@ -204,16 +204,18 @@ def extract_turn_features(t, yaw, gyr_z, strides, final_extrema_idx, crossings):
                 cluster_duration = float(seg_t.iloc[right_v] - seg_t.iloc[left_v])
                 all_cluster_durations.append(cluster_duration)
 
-            hesitation_cluster_duration_medians.append(np.median(all_cluster_durations) if all_cluster_durations else np.nan)
+            hesitation_cluster_duration_medians.append(
+                np.median(all_cluster_durations) if all_cluster_durations else 0.0
+            )
 
             clustered_small_peaks_num = sum(len(cl) for cl in valid_clusters)
             clustered_small_peaks_ratios.append(
-                clustered_small_peaks_num / len(small_peak_idx) if len(small_peak_idx) > 0 else np.nan
+                clustered_small_peaks_num / len(small_peak_idx) if len(small_peak_idx) > 0 else 0.0
             )
         else:
-            hesitation_cluster_max_sizes.append(np.nan)
-            hesitation_cluster_duration_medians.append(np.nan)
-            clustered_small_peaks_ratios.append(0 if len(small_peak_idx) > 0 else np.nan)
+            hesitation_cluster_max_sizes.append(0.0)
+            hesitation_cluster_duration_medians.append(0.0)
+            clustered_small_peaks_ratios.append(0.0)
 
         # W) Sharpness around the strongest |ω| peak
         p = final_extrema_idx[i]
@@ -233,23 +235,23 @@ def extract_turn_features(t, yaw, gyr_z, strides, final_extrema_idx, crossings):
     # Turn-level aggregations (stride-derived)
     feats['num_steps'] = len(strides)
     num_zero_cross = int(np.sum(np.diff(np.sign(vel_dir)) != 0))
-    feats['normalised_zero_cross'] = num_zero_cross / len(strides) if len(strides) > 0 else np.nan
-    feats['const_vel_duration_median'] = np.median(const_vel_durations) if const_vel_durations else np.nan
+    feats['normalised_zero_cross'] = num_zero_cross / len(strides) if len(strides) > 0 else 0.0
+    feats['const_vel_duration_median'] = np.median(const_vel_durations) if const_vel_durations else 0.0
     feats['sharpness_median']          = np.median(sharpness_vals) if sharpness_vals else np.nan
     feats['jerkiness_median']          = np.median(jerkiness_vals) if jerkiness_vals else np.nan
-    feats['peaks_around_max_num_median']          = np.median(peaks_around_max_num) if peaks_around_max_num else np.nan
-    feats['large_peaks_num_median']          = np.median(large_peaks_around_max_num) if large_peaks_around_max_num else np.nan
-    feats['small_peaks_num_median'] = np.median(small_peaks_around_max_num) if small_peaks_around_max_num else np.nan
-    feats['hesitation_cluster_num_median'] = np.median(hesitation_cluster_counts) if hesitation_cluster_counts else np.nan
+    feats['peaks_around_max_num_median']          = np.median(peaks_around_max_num) if peaks_around_max_num else 0.0
+    feats['large_peaks_num_median']          = np.median(large_peaks_around_max_num) if large_peaks_around_max_num else 0.0
+    feats['small_peaks_num_median'] = np.median(small_peaks_around_max_num) if small_peaks_around_max_num else 0.0
+    feats['hesitation_cluster_num_median'] = np.median(hesitation_cluster_counts) if hesitation_cluster_counts else 0.0
 
-    feats['peaks_around_max_num_mean']          = np.mean(peaks_around_max_num) if peaks_around_max_num else np.nan
-    feats['large_peaks_num_mean']          = np.mean(large_peaks_around_max_num) if large_peaks_around_max_num else np.nan
-    feats['small_peaks_num_mean'] = np.mean(small_peaks_around_max_num) if small_peaks_around_max_num else np.nan
-    feats['hesitation_cluster_num_mean'] = np.mean(hesitation_cluster_counts) if hesitation_cluster_counts else np.nan
+    feats['peaks_around_max_num_mean']          = np.mean(peaks_around_max_num) if peaks_around_max_num else 0.0
+    feats['large_peaks_num_mean']          = np.mean(large_peaks_around_max_num) if large_peaks_around_max_num else 0.0
+    feats['small_peaks_num_mean'] = np.mean(small_peaks_around_max_num) if small_peaks_around_max_num else 0.0
+    feats['hesitation_cluster_num_mean'] = np.mean(hesitation_cluster_counts) if hesitation_cluster_counts else 0.0
 
-    feats['hesitation_cluster_max_size_median'] = np.nanmedian(hesitation_cluster_max_sizes) if hesitation_cluster_max_sizes else np.nan
-    feats['hesitation_cluster_duration_median'] = np.nanmedian(hesitation_cluster_duration_medians) if hesitation_cluster_duration_medians else np.nan
-    feats['clustered_small_peaks_ratio_median'] = np.nanmedian(clustered_small_peaks_ratios) if clustered_small_peaks_ratios else np.nan
+    feats['hesitation_cluster_max_size_median'] = np.nanmedian(hesitation_cluster_max_sizes) if hesitation_cluster_max_sizes else 0.0
+    feats['hesitation_cluster_duration_median'] = np.nanmedian(hesitation_cluster_duration_medians) if hesitation_cluster_duration_medians else 0.0
+    feats['clustered_small_peaks_ratio_median'] = np.nanmedian(clustered_small_peaks_ratios) if clustered_small_peaks_ratios else 0.0
 
     for name, func, arr in [
         ('step_max_speed_max',    np.max,    step_max_speeds),
@@ -352,9 +354,9 @@ def extract_turn_features(t, yaw, gyr_z, strides, final_extrema_idx, crossings):
 
     # 1) extrema num before (per-step → median over steps)
     # print("ext_count_before_per_step",ext_count_before_per_step)
-    feats['ext_before_num_median'] = np.median(ext_count_before_per_step) if ext_count_before_per_step else np.nan
+    feats['ext_before_num_median'] = np.median(ext_count_before_per_step) if ext_count_before_per_step else 0.0
     # 2) extrema num after  (per-step → median over steps)
-    feats['ext_after_num_median']  = np.median(ext_count_after_per_step)  if ext_count_after_per_step  else np.nan
+    feats['ext_after_num_median']  = np.median(ext_count_after_per_step)  if ext_count_after_per_step  else 0.0
 
     # 3–6) stats of |extrema| before final extremum (pooled within turn)
     feats['ext_before_abs_min']    = np.min(ext_abs_before_pool)    if ext_abs_before_pool else np.nan

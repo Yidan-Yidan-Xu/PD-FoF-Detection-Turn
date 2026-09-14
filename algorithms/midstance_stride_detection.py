@@ -1,4 +1,3 @@
-from curses import raw
 import numpy as np
 from scipy.signal import find_peaks, butter, filtfilt
 import pandas as pd
@@ -377,6 +376,96 @@ def calculate_stride_length_and_velocity(position, stride_pairs, timestamps, sam
     # stride_velocities = stride_velocities[1:-1]
     # stride_timestamps = stride_timestamps[1:-1]
     return stride_lengths, stride_velocities, stride_timestamps
+
+
+def generate_stride_feature_original(imu_data, cutoff_frequency, sample_frequency):
+    accel_data = imu_data[["ax", "ay", "az"]].to_numpy()
+    gyro_data = imu_data[["gx", "gy", "gz"]].to_numpy()
+    timestamps = imu_data["timestamp"].to_numpy()
+
+    cutoff_frequency = 1.5
+    gyro_data_filtered = lowpass_filter(gyro_data, cutoff_frequency, sample_frequency)
+
+    initial_orientation = np.array([1, 0, 0, 0])
+    valid_strides, raw_peaks = detect_midstance(gyro_data_filtered, sample_frequency)
+    orientations = integrate_orientation(gyro_data_filtered, initial_orientation, sample_frequency)
+    gravity_removed = remove_gravity(accel_data, orientations)
+    position = dedrifted_integration(imu_data, gravity_removed, valid_strides, raw_peaks, sample_frequency)
+    return calculate_stride_length_and_velocity(
+        position, valid_strides, timestamps, sample_frequency
+    )
+
+
+def generate_stride_feature(imu_data, cutoff_frequency, sample_frequency):
+    accel_data = imu_data[["ax", "ay", "az"]].to_numpy()
+    gyro_data = imu_data[["gx", "gy", "gz"]].to_numpy()
+    timestamps = imu_data["timestamp"].to_numpy()
+
+    cutoff_frequency = 1.5
+    gyro_data_filtered = lowpass_filter(gyro_data, cutoff_frequency, sample_frequency)
+
+    valid_strides, raw_peaks = detect_midstance(gyro_data_filtered, sample_frequency)
+
+    def estimate_initial_orientation_from_gravity(acc_mean):
+        v1 = acc_mean / np.linalg.norm(acc_mean)
+        v2 = np.array([0.0, 0.0, 1.0])
+        cross = np.cross(v1, v2)
+        dot = np.dot(v1, v2)
+        if np.isclose(dot, -1.0):
+            return np.array([0.0, 1.0, 0.0, 0.0])
+        q = np.array([1.0 + dot, cross[0], cross[1], cross[2]])
+        return q / np.linalg.norm(q)
+
+    gravity_removed = np.zeros_like(accel_data, dtype=float)
+    w = int(0.05 * sample_frequency)
+
+    for start_idx, end_idx in valid_strides:
+        ms_left = max(0, start_idx - w)
+        ms_right = min(len(accel_data), start_idx + w + 1)
+        acc0 = np.mean(accel_data[ms_left:ms_right], axis=0)
+        initial_orientation = estimate_initial_orientation_from_gravity(acc0)
+
+        gyro_stride = gyro_data[start_idx : end_idx + 1]
+        accel_stride = accel_data[start_idx : end_idx + 1]
+        gyro_bias_left = max(0, start_idx - w)
+        gyro_bias_right = min(len(gyro_data), start_idx + w + 1)
+        gyro_bias = np.mean(gyro_data[gyro_bias_left:gyro_bias_right], axis=0)
+        gyro_stride_corrected = gyro_stride - gyro_bias
+
+        orientations_stride = integrate_orientation(
+            gyro_stride_corrected, initial_orientation, sample_frequency
+        )
+        gravity_removed[start_idx : end_idx + 1] = remove_gravity(
+            accel_stride, orientations_stride
+        )
+
+    position = dedrifted_integration(
+        imu_data, gravity_removed, valid_strides, raw_peaks, sample_frequency
+    )
+    return calculate_stride_length_and_velocity(
+        position, valid_strides, timestamps, sample_frequency
+    )
+
+
+def generate_stride_feature_algo_with_IC(imu_data, cutoff_frequency, sample_frequency):
+    accel_data = imu_data[["ax", "ay", "az"]].to_numpy()
+    gyro_data = imu_data[["gx", "gy", "gz"]].to_numpy()
+    timestamps = imu_data["timestamp"].to_numpy()
+
+    cutoff_frequency = 1.5
+    gyro_data_filtered = lowpass_filter(gyro_data, cutoff_frequency, sample_frequency)
+
+    initial_orientation = np.array([1, 0, 0, 0])
+    valid_strides, raw_peaks = detect_midstance_from_ic(
+        gyro_data_filtered, accel_data, sample_frequency
+    )
+    orientations = integrate_orientation(gyro_data_filtered, initial_orientation, sample_frequency)
+    gravity_removed = remove_gravity(accel_data, orientations)
+    position = dedrifted_integration(imu_data, gravity_removed, valid_strides, raw_peaks, sample_frequency)
+    return calculate_stride_length_and_velocity(
+        position, valid_strides, timestamps, sample_frequency
+    )
+
 
 if __name__ == "__main__":
     # Example Usage

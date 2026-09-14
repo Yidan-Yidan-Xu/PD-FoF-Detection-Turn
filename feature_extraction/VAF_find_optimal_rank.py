@@ -52,7 +52,7 @@ def butterworth_lowpass_filter(data, cutoff, fs, order=4):
 
 
 # ``compute_vaf_avg_over_repeats`` lives in ``utils.movement_complexity_features`` (shared with
-# ``FA_multi_window_turn_features.py``).
+# ``multi_window_turn_features.py``).
 
 # =================
 # Load meta data
