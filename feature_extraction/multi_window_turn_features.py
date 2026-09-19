@@ -33,16 +33,22 @@ import sys
 from glob import glob
 from pathlib import Path
 
-import numpy as np
-import pandas as pd
-
-# --- project paths ---
 FEATURE_EXTRACTION_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = FEATURE_EXTRACTION_DIR.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 if str(FEATURE_EXTRACTION_DIR) not in sys.path:
     sys.path.insert(0, str(FEATURE_EXTRACTION_DIR))
+
+import numpy as np
+import pandas as pd
+from scipy.signal import detrend, savgol_filter
+
+from algorithms.midstance_stride_detection import generate_stride_feature
+from algorithms.turn_detection import turn_detection_algorithms as alg
+from utils.feature_fill import apply_physical_zero_fills
+from utils.movement_complexity_features import compute_vaf_avg_over_repeats
+from utils.tools import apply_acc_g_to_ms2, butterworth_lowpass_filter
 
 
 def _load_module(path: Path, name: str):
@@ -60,15 +66,6 @@ PP = _load_module(
     FEATURE_EXTRACTION_DIR / "generate_phase_plane_turn_feat_table_with_raw_signal.py",
     "phase_plane_turn_feat",
 )
-
-from algorithms.midstance_stride_detection import generate_stride_feature  # noqa: E402
-
-from algorithms.turn_detection import turn_detection_algorithms as alg  # noqa: E402
-from utils.tools import butterworth_lowpass_filter  # noqa: E402
-from scipy.signal import detrend, savgol_filter  # noqa: E402
-from utils.movement_complexity_features import compute_vaf_avg_over_repeats  # noqa: E402
-from utils.tools import apply_acc_g_to_ms2  # noqa: E402
-from utils.feature_fill import apply_physical_zero_fills  # noqa: E402
 
 VAF_RANK = 3
 VAF_COLUMN = f"vaf_rank{VAF_RANK}"
